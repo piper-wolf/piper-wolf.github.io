@@ -78,7 +78,7 @@ const structuredData = {
     </figure>
     <div class={styles.featureCopy}>
       <p class={styles.eyebrow}>Latest sighting</p>
-      <h2 id="latest-heading" class={styles.subheading}>{latestPost.caption}</h2>
+      <h2 id="latest-heading" class={styles.subheading}>{latestPost.caption.trim() ? latestPost.caption : `Pigeon no. ${latestPost.number}`}</h2>
       <a class={styles.link} href="/pigeons/"><span>See all pigeon posts</span><Icon name="arrowRight" /></a>
     </div>
   </section>

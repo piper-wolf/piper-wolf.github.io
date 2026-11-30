@@ -15,12 +15,13 @@ export const GET: APIRoute = async ({ site }) => rss({
   customData: "<language>en-us</language>",
   items: await Promise.all(pigeonPosts.map(async (post) => {
     const image = await getImage({ src: post.image, width: 1200, format: "jpeg" });
+    const caption = post.caption.trim() ? post.caption : undefined;
     return {
       title: `Pigeon no. ${post.number}`,
       pubDate: new Date(post.dateTime),
       link: `/pigeons/${post.number}/`,
-      description: post.caption,
-      content: `<p><img src="${escapeHtml(new URL(image.src, site).href)}" alt="${escapeHtml(post.alt)}" /></p><p>${escapeHtml(post.caption)}</p>`,
+      description: caption ?? post.alt,
+      content: `<p><img src="${escapeHtml(new URL(image.src, site).href)}" alt="${escapeHtml(post.alt)}" /></p>${caption ? `<p>${escapeHtml(caption)}</p>` : ""}`,
     };
   })),
 });

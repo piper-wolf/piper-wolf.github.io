@@ -75,7 +75,7 @@ const structuredData = {
             </h2>
             <time datetime={post.dateTime}>{post.date}</time>
           </div>
-          <p class={styles.postCaption}>{post.caption}</p>
+          {post.caption.trim() && <p class={styles.postCaption}>{post.caption}</p>}
         </div>
       </article>
     ))}

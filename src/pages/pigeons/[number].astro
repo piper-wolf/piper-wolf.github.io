@@ -22,7 +22,8 @@ const images = import.meta.glob<ImageMetadata>("../../assets/*.jpg", { eager: tr
 const sourcePath = Object.entries(images).find(([, image]) => image.src === post.image.src)?.[0];
 const metadata: Partial<Awaited<ReturnType<typeof readPhotoMetadata>>> = sourcePath
   ? await readPhotoMetadata(resolve("src/assets", sourcePath.split("/").at(-1)!)) : {};
-const description = post.caption;
+const caption = post.caption.trim();
+const description = caption ? post.caption : post.alt;
 const optimizedSocialImage = await getImage({ src: post.image, width: 1200, format: "jpeg" });
 const socialImage = {
   src: optimizedSocialImage.src,
@@ -69,7 +70,7 @@ const structuredData = {
         <span>Posted <time datetime={post.dateTime}>{post.date}</time></span>
       </div>
       <h1 class={styles.detailTitle}>Pigeon no. {post.number}</h1>
-      <p class={styles.postCaption}>{post.caption}</p>
+      {caption && <p class={styles.postCaption}>{post.caption}</p>}
     </header>
     <PigeonImage
       src={post.image}

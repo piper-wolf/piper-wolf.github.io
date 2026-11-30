@@ -36,6 +36,8 @@ test("sitemap pages, internal links, fragments, images, and metadata are valid",
         headings: doc.querySelectorAll("h1").length,
         title: doc.title,
         canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+        pigeonCaption: doc.querySelector("main article header > p")?.textContent,
+        pigeonAlt: doc.querySelector<HTMLImageElement>("main article img")?.alt,
         description: doc.querySelector('meta[name="description"]')?.getAttribute("content"),
         structuredData: [...doc.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent!)),
         ids: [...doc.querySelectorAll("[id]")].map((element) => element.id),
@@ -49,6 +51,7 @@ test("sitemap pages, internal links, fragments, images, and metadata are valid",
       expect(result.title).toBe("Seattle Pigeon Photography — Piper Wolf");
     } else if (/^\/pigeons\/\d+\/$/.test(url.pathname)) {
       expect(result.title).toMatch(/^Seattle pigeons: .+ — Pigeon no\. \d+ — Piper Wolf$/);
+      expect(result.description, url.pathname).toBe(result.pigeonCaption ?? result.pigeonAlt);
     }
     expect(result.canonical).toBe(url.href);
     expect(result.description).toBeTruthy();
@@ -78,7 +81,7 @@ test("pigeon RSS includes every post with photos and can be discovered", async (
   const posts = await page.locator("article").evaluateAll((articles) => articles.map((article) => ({
     title: article.querySelector("h2")!.textContent!.trim(),
     date: article.querySelector("time")!.dateTime,
-    caption: article.querySelector("p")!.textContent,
+    caption: article.querySelector("p")?.textContent,
     alt: article.querySelector("img")!.alt,
     link: new URL(article.querySelector("h2 a")!.getAttribute("href")!, "https://piper-wolf.com").href,
   })));
@@ -94,19 +97,20 @@ test("pigeon RSS includes every post with photos and can be discovered", async (
         return {
           title: item.querySelector("title")?.textContent,
           date: new Date(item.querySelector("pubDate")!.textContent!).toISOString().slice(0, 10),
-          caption: item.querySelector("description")?.textContent,
+          description: item.querySelector("description")?.textContent,
           alt: html.querySelector("img")?.alt,
           link: item.querySelector("link")?.textContent,
           image: html.querySelector("img")?.getAttribute("src"),
-          contentCaption: html.querySelector("p:last-child")?.textContent,
+          contentCaption: html.querySelector("p + p")?.textContent,
         };
       }),
     };
   }, await response.text());
   expect(feed.error).toBeUndefined();
-  expect(feed.items.map(({ image, contentCaption, ...post }) => post)).toEqual(posts);
+  expect(feed.items.map(({ image, ...post }) => post)).toEqual(
+    posts.map(({ caption, ...post }) => ({ ...post, description: caption ?? post.alt, contentCaption: caption })),
+  );
   for (const item of feed.items) {
-    expect(item.contentCaption).toBe(item.caption);
     const image = new URL(item.image!);
     expect(image.origin).toBe("https://piper-wolf.com");
     expect((await request.get(image.pathname)).status()).toBe(200);
