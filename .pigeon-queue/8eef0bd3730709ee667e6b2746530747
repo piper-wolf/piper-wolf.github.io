@@ -1,0 +1,14 @@
+{
+  "queueId": "8eef0bd3730709ee667e6b2746530747",
+  "permanentUrl": "https://piper-wolf.com/pigeons/097/",
+  "publicationDate": "2026-12-01",
+  "snapshot": {
+    "queueId": "8eef0bd3730709ee667e6b2746530747",
+    "number": "097",
+    "dateTime": "2026-12-01",
+    "caption": "Pigeon!",
+    "alt": "A gray pigeon with an orange eye and shimmering green and purple neck feathers faces left against a blurred beige background.",
+    "asset": "src/assets/2026-12-01.jpg",
+    "imageSha256": "aabca268c7cdc0c09302b45cfb064ec4a4703d86fcfa93bd8e115eec0715d937"
+  }
+}
