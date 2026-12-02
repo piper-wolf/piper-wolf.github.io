@@ -1,0 +1,14 @@
+{
+  "queueId": "812280aa01ca5c2e33293a62fdae2528",
+  "permanentUrl": "https://piper-wolf.com/pigeons/098/",
+  "publicationDate": "2026-12-02",
+  "snapshot": {
+    "queueId": "812280aa01ca5c2e33293a62fdae2528",
+    "number": "098",
+    "dateTime": "2026-12-02",
+    "caption": "Hello dark and mysterious stranger",
+    "alt": "Close-up of a dark pigeon with a bright orange eye against a blurred background.",
+    "asset": "src/assets/2026-12-02.jpg",
+    "imageSha256": "2407904ec0fd57ba734eb899bb5008b1429e430a6e4bfbce11ea602dbc0266ec"
+  }
+}
