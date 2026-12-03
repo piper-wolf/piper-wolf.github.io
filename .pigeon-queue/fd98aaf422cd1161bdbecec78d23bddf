@@ -1,0 +1,14 @@
+{
+  "queueId": "fd98aaf422cd1161bdbecec78d23bddf",
+  "permanentUrl": "https://piper-wolf.com/pigeons/099/",
+  "publicationDate": "2026-12-03",
+  "snapshot": {
+    "queueId": "fd98aaf422cd1161bdbecec78d23bddf",
+    "number": "099",
+    "dateTime": "2026-12-03",
+    "caption": "Another angle of my favorite pigeon.",
+    "alt": "A gray and white pigeon faces the camera in close-up against a blurred gray background.",
+    "asset": "src/assets/2026-12-03.jpg",
+    "imageSha256": "bd508994c9d2308722240d94288c85bc6ff507970fa4559184a3c115899f59c0"
+  }
+}
