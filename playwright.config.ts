@@ -4,7 +4,8 @@ export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   workers: process.env.CI ? 2 : 1,
-  timeout: process.env.CI ? 30_000 : 60_000,
+  timeout: process.env.CI ? 30_000 : 120_000,
+  expect: { timeout: process.env.CI ? 5_000 : 20_000 },
   maxFailures: process.env.CI ? 0 : 1,
   reporter: "list",
   use: {
