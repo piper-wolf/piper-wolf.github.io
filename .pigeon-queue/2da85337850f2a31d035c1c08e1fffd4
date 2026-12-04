@@ -1,0 +1,14 @@
+{
+  "queueId": "2da85337850f2a31d035c1c08e1fffd4",
+  "permanentUrl": "https://piper-wolf.com/pigeons/100/",
+  "publicationDate": "2026-12-04",
+  "snapshot": {
+    "queueId": "2da85337850f2a31d035c1c08e1fffd4",
+    "number": "100",
+    "dateTime": "2026-12-04",
+    "caption": "",
+    "alt": "Close-up of a dark pigeon pecking at scattered seeds on the ground, with other pigeons blurred in the background.",
+    "asset": "src/assets/2026-12-04.jpg",
+    "imageSha256": "a6ab46c327147eec5d884fd6097d965138c7d10ee9d9522c6b3d15a2fdf29cfc"
+  }
+}
