@@ -1,0 +1,14 @@
+{
+  "queueId": "ec99232a79712884e4b792f4c788d21f",
+  "permanentUrl": "https://piper-wolf.com/pigeons/101/",
+  "publicationDate": "2026-12-05",
+  "snapshot": {
+    "queueId": "ec99232a79712884e4b792f4c788d21f",
+    "number": "101",
+    "dateTime": "2026-12-05",
+    "caption": "",
+    "alt": "A gray and white pigeon faces the camera against a blurred outdoor background.",
+    "asset": "src/assets/2026-12-05.jpg",
+    "imageSha256": "c750d8b5e16228b408ea055bd88f20cd819bf29935b4d40c17079e1b315a154a"
+  }
+}
