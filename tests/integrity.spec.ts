@@ -119,17 +119,30 @@ test("reading loads lazily and keeps read and saved articles across visits", asy
   await expect(page.getByRole("heading", { name: "Latest post" })).toBeFocused();
   await expect(page.getByRole("link", { name: "a related post" })).toHaveAttribute("href", "https://www.anthropic.com/engineering/related");
   await expect(page.locator("main iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Save article" }).click();
-  await page.getByRole("button", { name: "Mark read" }).click();
+  await expect(articles).toBeHidden();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("button", { name: "Remove from saved" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
 
+  await page.keyboard.press("Escape");
+  await expect(articles.getByRole("button").first()).toBeFocused();
+  await page.getByRole("searchbox").fill("");
+  await articles.getByRole("button", { name: /Earlier post/ }).click();
+  await page.keyboard.press("j");
+  await expect(page.getByRole("heading", { name: "Latest post" })).toBeFocused();
+  await page.keyboard.press("e");
+  await expect(page.getByRole("heading", { name: "Earlier post" })).toBeFocused();
+  await page.getByRole("button", { name: "Article list" }).click();
+  await page.getByLabel("Show").selectOption("all");
   failFeed = true;
   await page.getByRole("button", { name: "Refresh feeds" }).click();
   await expect(page.getByRole("status")).toContainText("Could not load Anthropic Engineering");
   await expect(articles.getByRole("button", { name: /Latest post/ })).toBeVisible();
   failFeed = false;
   await page.reload();
+  await expect(page.getByLabel("Show")).toHaveValue("all");
+  await expect(page.getByLabel("Sort")).toHaveValue("oldest");
   await page.getByLabel("Show").selectOption("unread");
   await expect(articles.getByRole("button")).toHaveCount(1);
   await expect(articles).toContainText("Earlier post");
@@ -140,7 +153,30 @@ test("reading loads lazily and keeps read and saved articles across visits", asy
   await articles.getByRole("button", { name: /Latest post/ }).click();
   await expect(page.getByRole("button", { name: "Mark unread" })).toBeVisible();
   await page.getByRole("button", { name: "Remove from saved" }).click();
-  await expect(page.getByRole("status")).toHaveText("No articles to show.");
+  await expect(page.getByRole("status")).toHaveText("No saved articles here yet.");
+
+  const customFeed = "https://example.org/feed.json";
+  await page.route(customFeed, (route) => route.fulfill({
+    contentType: "application/feed+json",
+    headers: { "Access-Control-Allow-Origin": "*" },
+    json: { version: "https://jsonfeed.org/version/1.1", title: "Personal", items: [{ id: "story", title: "Field notes", content_text: "Today’s story." }] },
+  }));
+  await page.getByText("Feed sources", { exact: true }).click();
+  await page.getByLabel("Feed URL").fill(customFeed);
+  await page.getByLabel("Name (optional)").fill("Personal");
+  await page.getByRole("button", { name: "Add feed" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Added Personal.");
+  await page.reload();
+  await page.getByLabel("Show").selectOption("unread");
+  await page.getByRole("combobox", { name: "Source", exact: true }).selectOption({ label: "Personal" });
+  await expect(articles.getByRole("button")).toHaveText(/Field notes/);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await articles.getByRole("button").click();
+  await expect(page.getByRole("heading", { name: "Field notes" })).toBeVisible();
+  await expect(articles).toBeVisible();
+  await page.getByText("Feed sources", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove Personal" }).click();
+  await expect(articles.getByRole("button", { name: /Field notes/ })).toHaveCount(0);
 });
 
 test("pigeon RSS includes every post with photos and can be discovered", async ({ page, request }) => {

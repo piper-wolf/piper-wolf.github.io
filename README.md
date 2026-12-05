@@ -40,8 +40,10 @@ requests from the site. Use a browser-accessible feed mirror when the publisher
 doesn't offer one. Anthropic Engineering uses the
 [community-maintained RSS feed](https://github.com/Olshansk/rss-feeds).
 
-The reader and feed requests load on `/reading/`. Subscriptions are shared
-through the repository, and read and saved articles are stored in each browser.
+The reader and feed requests load on `/reading/`. Use **Feed sources** to add or remove personal HTTPS feeds. Personal subscriptions,
+read and saved articles, and view and sort preferences stay in the current browser.
+Opening an article leaves its read status alone. **Mark read & continue** advances
+through the filtered list. Keyboard shortcuts are listed above the articles.
 The page uses `noindex` and is omitted from the published sitemap.
 
 ## Validation
