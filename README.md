@@ -31,6 +31,19 @@ settings come from source JPEG EXIF. The editor strips location/serial metadata
 before saving uploads. Minor exposure around an individual started publication is
 acceptable; keeping the full unpublished schedule private is the repo split's goal.
 
+## Reading
+
+Add subscriptions to [`src/data/reading-sources.ts`](src/data/reading-sources.ts)
+with a stable ID, a name, the publication website, and a feed URL. The reader
+supports RSS, Atom, RDF, and JSON Feed. Feeds need to allow cross-origin browser
+requests from the site. Use a browser-accessible feed mirror when the publisher
+doesn't offer one. Anthropic Engineering uses the
+[community-maintained RSS feed](https://github.com/Olshansk/rss-feeds).
+
+The reader and feed requests load on `/reading/`. Subscriptions are shared
+through the repository, and read and saved articles are stored in each browser.
+The page uses `noindex` and is omitted from the published sitemap.
+
 ## Validation
 
 Use Node.js 22.12 or later. Install dependencies with `npm ci`, then install the test browser once with `npx playwright install --with-deps chromium webkit`.

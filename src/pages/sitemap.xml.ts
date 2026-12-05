@@ -15,9 +15,11 @@ export const GET: APIRoute = ({ site }) => {
     { path: "/", lastmod: latestDate },
     { path: "/pigeons/", lastmod: latestDate },
     { path: "/copyright/", lastmod: "2026-10-11" },
+    { path: "/reading/", indexable: false },
     ...pigeonPosts.map((post) => ({ path: `/pigeons/${post.number}/`, lastmod: post.dateTime })),
   ];
   const urls = pages
+    .filter((page) => page.indexable !== false)
     .map(({ path, lastmod }) => {
       const loc = escapeXml(new URL(path, siteUrl).href);
       return `  <url><loc>${loc}</loc><lastmod>${lastmod}</lastmod></url>`;

@@ -1,0 +1,249 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { readingSources } from "../data/reading-sources";
+import * as styles from "../styles/site.css";
+
+const description = "An RSS reader for a curated list of blogs and publications.";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  url: new URL("/reading/", Astro.site ?? Astro.url).href,
+  name: "Reading",
+  description,
+};
+---
+
+<BaseLayout title="Reading" description={description} noindex structuredData={structuredData}>
+  <header class={styles.pageHeader}>
+    <h1 class={styles.pageTitle}>Reading</h1>
+  </header>
+
+  <site-reading>
+    <div class="controls" hidden>
+      <label>Search titles <input type="search" name="query" autocomplete="off" /></label>
+      <label>Source
+        <select name="source">
+          <option value="">All sources</option>
+          {readingSources.map((source) => <option value={source.id}>{source.name}</option>)}
+        </select>
+      </label>
+      <label>Show
+        <select name="view">
+          <option value="all">All articles</option>
+          <option value="unread">Unread</option>
+          <option value="saved">Saved</option>
+        </select>
+      </label>
+      <label>Sort
+        <select name="sort">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+      <button type="button" data-refresh>Refresh feeds</button>
+    </div>
+    <p class="status" role="status"></p>
+
+    <div class="reader" hidden>
+      <ul class="entries" role="list" aria-label="Articles"></ul>
+      <article class="article" id="reading-article" aria-labelledby="reading-article-title" hidden>
+        <p class="byline"></p>
+        <h2 id="reading-article-title" tabindex="-1"></h2>
+        <div class="actions">
+          <a class="original" rel="noopener noreferrer">Open original</a>
+          <button type="button" data-read></button>
+          <button type="button" data-save></button>
+        </div>
+        <div class="body"></div>
+      </article>
+    </div>
+
+    <template>
+      <li>
+        <button class="entry" type="button" aria-controls="reading-article">
+          <span class="entry-meta"></span>
+          <span class="entry-title"></span>
+        </button>
+      </li>
+    </template>
+
+    <noscript><p>Enable JavaScript to use the reader.</p></noscript>
+    <details class="sources">
+      <summary>Feed sources</summary>
+      <ul>
+        {readingSources.map((source) => <li><a href={source.website}>{source.name}</a> · <a href={source.feed} aria-label={`${source.name} feed`}>Feed</a></li>)}
+      </ul>
+    </details>
+  </site-reading>
+</BaseLayout>
+
+<script>
+  const status = document.querySelector("site-reading [role='status']");
+  if (status) status.textContent = "Loading feeds…";
+  import("../scripts/reading").catch(() => {
+    if (status) status.textContent = "The reader could not load. Reload this page to try again.";
+  });
+</script>
+
+<style>
+  site-reading {
+    display: block;
+  }
+
+  .controls, .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+    font: 0.875rem/1.4 Arial, Helvetica, sans-serif;
+  }
+
+  .controls label {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .controls label:first-child {
+    flex: 1 1 12rem;
+  }
+
+  .controls :is(input, select, button), .actions button {
+    min-height: max(44px, 2.75rem);
+    max-width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #7c877e;
+    border-radius: 0.25rem;
+    background: #fbfaf6;
+    color: #1d2826;
+    font: inherit;
+  }
+
+  button, summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: wait;
+  }
+
+  :is(button, input, select, summary):focus-visible {
+    outline: 2px solid #a64128;
+    outline-offset: 2px;
+  }
+
+  .status, .byline, .entry-meta {
+    color: #53635d;
+    font: 0.875rem/1.4 Arial, Helvetica, sans-serif;
+  }
+
+  .reader {
+    display: grid;
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1rem, 3vw, 2rem);
+    border-block: 1px solid #cfd2c8;
+    padding-block: 1rem;
+  }
+
+  .reader:has(.article[hidden]) {
+    grid-template-columns: minmax(0, 36rem);
+  }
+
+  .reader:has(.entries[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  .entries {
+    margin: 0;
+    padding: 0.2rem;
+    max-height: 65vh;
+    overflow: auto;
+    list-style: none;
+  }
+
+  .entries li + li {
+    border-top: 1px solid #cfd2c8;
+  }
+
+  .entry {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+    border: 0;
+    padding: 0.75rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.35;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .entry:is(:hover, [aria-current="true"]) {
+    background: #e8eae2;
+  }
+
+  .entry-title {
+    font-weight: 700;
+  }
+
+  .entry[data-read="true"] .entry-title {
+    font-weight: 400;
+  }
+
+  .byline {
+    margin: 0;
+  }
+
+  .article h2 {
+    margin: 0.5rem 0 1rem;
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+    line-height: 1.2;
+  }
+
+  .actions {
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+
+  .original {
+    display: inline-flex;
+    align-items: center;
+    min-height: max(44px, 2.75rem);
+    margin-right: 0.25rem;
+  }
+
+  .sources {
+    margin-top: 1rem;
+  }
+
+  a, .body :global(a) {
+    color: #a64128;
+  }
+
+  .body :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .body :global(:is(pre, table)) {
+    display: block;
+    max-width: 100%;
+    overflow: auto;
+  }
+
+  @media (max-width: 44rem) {
+    .reader {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .entries {
+      max-height: 35vh;
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 import { expect, test } from "./helpers/browser";
 import AxeBuilder from "@axe-core/playwright";
+import { readingSources } from "../src/data/reading-sources";
 
 test("missing pages return an accessible 404 with working recovery links", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
@@ -20,6 +21,7 @@ test("sitemap pages, internal links, fragments, images, and metadata are valid",
   expect(sitemap.ok()).toBeTruthy();
   const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]));
   expect(urls.length).toBeGreaterThan(2);
+  expect(urls.map((url) => url.pathname)).not.toContain("/reading/");
   const robots = await request.get("/robots.txt");
   expect(await robots.text()).toContain("Sitemap: https://piper-wolf.com/sitemap.xml");
   const pages = new Map<string, string[]>();
@@ -71,6 +73,74 @@ test("sitemap pages, internal links, fragments, images, and metadata are valid",
     if (link.hash) expect(pages.get(link.pathname), link.href).toContain(decodeURIComponent(link.hash.slice(1)));
   }
   for (const asset of assets) expect((await request.get(asset)).status(), asset).toBe(200);
+});
+
+test("reading loads lazily and keeps read and saved articles across visits", async ({ page }) => {
+  const source = readingSources.find((entry) => entry.id === "anthropic-engineering")!;
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  let failFeed = false;
+  let showLatest = true;
+  await page.route(source.feed, (route) => route.fulfill({
+    status: failFeed ? 503 : 200,
+    headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/rss+xml" },
+    body: `<?xml version="1.0"?><rss version="2.0"><channel>
+      <title>Engineering</title><link>https://www.anthropic.com/engineering</link><description>Updates</description>
+      <item><title>Earlier post</title><link>https://www.anthropic.com/engineering/earlier</link>
+        <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate></item>
+      ${showLatest ? `<item><title>Latest post</title><link>https://www.anthropic.com/engineering/latest</link>
+        <pubDate>Wed, 25 Nov 2026 12:00:00 GMT</pubDate>
+        <description><![CDATA[<p>A feed excerpt with <a href="./related">a related post</a>.</p><iframe src="https://example.com"></iframe>]]></description>
+      </item>` : ""}
+    </channel></rss>`,
+  }));
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  expect(requests).not.toContain(source.feed);
+  expect(requests.some((url) => /\/_astro\/reading[.-]/i.test(url))).toBeFalsy();
+
+  await page.goto("/reading/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reading");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  const structuredData = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(structuredData!)).toMatchObject({ "@type": "WebPage", url: "https://piper-wolf.com/reading/" });
+  await expect(page.getByRole("status")).toHaveText("2 articles");
+  expect(requests).toContain(source.feed);
+  expect(requests.some((url) => /\/_astro\/reading[.-]/i.test(url))).toBeTruthy();
+  const articles = page.getByRole("list", { name: "Articles" });
+  await expect(articles.getByRole("button").first()).toContainText("Latest post");
+  await page.getByLabel("Sort").selectOption("oldest");
+  await expect(articles.getByRole("button").first()).toContainText("Earlier post");
+  await page.getByRole("searchbox", { name: "Search titles" }).fill("latest");
+  await expect(articles.getByRole("button")).toHaveCount(1);
+  await articles.getByRole("button", { name: /Latest post/ }).click();
+  await expect(page.getByRole("heading", { name: "Latest post" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "a related post" })).toHaveAttribute("href", "https://www.anthropic.com/engineering/related");
+  await expect(page.locator("main iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save article" }).click();
+  await page.getByRole("button", { name: "Mark read" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+
+  failFeed = true;
+  await page.getByRole("button", { name: "Refresh feeds" }).click();
+  await expect(page.getByRole("status")).toContainText("Could not load Anthropic Engineering");
+  await expect(articles.getByRole("button", { name: /Latest post/ })).toBeVisible();
+  failFeed = false;
+  await page.reload();
+  await page.getByLabel("Show").selectOption("unread");
+  await expect(articles.getByRole("button")).toHaveCount(1);
+  await expect(articles).toContainText("Earlier post");
+  showLatest = false;
+  await page.getByRole("button", { name: "Refresh feeds" }).click();
+  await expect(page.getByRole("button", { name: "Refresh feeds" })).toBeEnabled();
+  await page.getByLabel("Show").selectOption("saved");
+  await articles.getByRole("button", { name: /Latest post/ }).click();
+  await expect(page.getByRole("button", { name: "Mark unread" })).toBeVisible();
+  await page.getByRole("button", { name: "Remove from saved" }).click();
+  await expect(page.getByRole("status")).toHaveText("No articles to show.");
 });
 
 test("pigeon RSS includes every post with photos and can be discovered", async ({ page, request }) => {
